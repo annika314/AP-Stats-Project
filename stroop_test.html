@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Stroop Test</title>
+<style>
+  body, html { margin:0; height:100%; font-family:sans-serif; background:#f7f7f7; display:flex; justify-content:center; align-items:center; }
+  #container { background:#fff; max-width:500px; width:100%; padding:20px 30px; border-radius:8px; box-shadow:0 0 10px #ccc; text-align:center; }
+  .page { display:none; }
+  .page.active { display:block; }
+  label { display:block; text-align:left; margin:10px 0 5px; }
+  input[type=text], input[type=number], select { width:100%; padding:6px 8px; font-size:1rem; box-sizing:border-box; }
+  button { padding:8px 16px; font-size:1rem; cursor:pointer; }
+  .btn-row { display:flex; justify-content:center; gap:10px; margin-top:15px; }
+  .optional-section label { display:flex; align-items:center; gap:8px; margin:8px 0; }
+  .optional-section select { width:auto; }
+  #color-buttons { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin-top:15px; }
+  .color-btn { padding:10px 14px; font-size:1.2rem; cursor:pointer; border:none; border-radius:4px; color:#fff; user-select:none; }
+  .red {background:#e74c3c;}
+  .orange {background:#e67e22;}
+  .yellow {background:#f1c40f; color:#000;}
+  .green {background:#27ae60;}
+  .blue {background:#2980b9;}
+  .purple {background:#8e44ad;}
+  .pink {background:#d2527f;}
+  .small-button { font-size:0.8rem; padding:5px 10px; opacity:0.5; border:none; background:none; cursor:pointer; }
+  .small-button:hover { opacity:1; text-decoration:underline; }
+  .instructions { background:#f0f0f0; padding:10px; border-radius:5px; margin-bottom:15px; }
+  .try-again { color:red; font-weight:bold; margin-top:10px; }
+  #saveStatus { margin-top:10px; font-size:0.9rem; color:#666; }
+</style>
+</head>
+<body>
+<div id="container">
+
+  <!-- Page 1: Welcome + Required info -->
+  <div id="page1" class="page active">
+    <h2>Welcome to the Stroop Test</h2>
+    <p>The Stroop Test measures how well you can name the color of the word while ignoring what the word says. This helps us study how the brain processes conflicting information.</p>
+    <p>Results will be used for an AP Statistics final project. Please answer honestly and try your best.</p>
+    <form id="requiredForm">
+      <label>First Name: <input type="text" name="firstName" required /></label>
+      <label>Last Name: <input type="text" name="lastName" required /></label>
+      <label>Grade:
+        <select name="grade" required>
+          <option value="">Select grade</option>
+          <option>9</option><option>10</option><option>11</option><option>12</option>
+        </select>
+      </label>
+      <label>Life Class Teacher: <input type="text" name="teacher" required /></label>
+      <label>Hours of Sleep Last Night: <input type="number" name="sleep" min="0" max="24" required /></label>
+      <div style="display:flex; justify-content:center; align-items:center; gap:10px; margin-top:10px;">
+        <button type="submit" id="nextBtn">Next</button>
+        <button type="button" id="resultsAccessBtn" class="small-button" title="Export all results (password protected)">Export Results</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Page 2: Optional Info -->
+  <div id="page2" class="page">
+    <h2>Optional Information</h2>
+    <p>These won't affect data but help explain your results.</p>
+    <form id="optionalForm" class="optional-section">
+      <label><input type="checkbox" name="colorblind" /> Colorblind</label>
+      <label><input type="checkbox" name="adhd" /> ADHD</label>
+      <label><input type="checkbox" name="dyslexic" /> Dyslexic</label>
+      <label><input type="checkbox" name="bilingual" id="bilingualCheck" /> Bilingual</label>
+      <label id="eslLabel" style="display:none; margin-left:20px;">
+        ESL (English as a Second Language) <input type="checkbox" name="esl" />
+      </label>
+      <label>
+        Sports Involvement (Highest Level):
+        <select name="sports">
+          <option value="">Select level</option>
+          <option value="recreational">Recreational</option>
+          <option value="school-subvarsity">School: Sub-varsity</option>
+          <option value="school-varsity">School: Varsity</option>
+          <option value="club">Club</option>
+        </select>
+      </label>
+      <label>
+        Play an Instrument:
+        <select name="instrument">
+          <option value="">Select</option>
+          <option value="none">No</option>
+          <option value="yes">Yes</option>
+        </select>
+      </label>
+      <label>
+        GPA (Weighted):
+        <select name="gpa">
+          <option value="">Select range</option>
+          <option value="<2">&lt; 2</option>
+          <option value="2-2.5">2 - 2.5</option>
+          <option value="2.5-3">2.5 - 3</option>
+          <option value="3-3.5">3 - 3.5</option>
+          <option value="3.5-4">3.5 - 4</option>
+          <option value="4-4.5">4 - 4.5</option>
+          <option value="4.5+">&gt; 4.5</option>
+        </select>
+      </label>
+      <div class="btn-row">
+        <button type="button" id="backToPage1">Back</button>
+        <button type="submit" id="toTrialRun">Next</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Page 3: Trial Run -->
+  <div id="page3" class="page">
+    <h2>Trial Run</h2>
+    <div class="instructions">
+      <p>Each word appears in a color. The task: identify the color of the word, not the text.</p>
+      <p>This practice run helps you get familiar with the Stroop Test. No results will be recorded.</p>
+    </div>
+    <div id="trialWord" style="font-size: 2rem; margin: 20px 0;"></div>
+    <div id="trialButtons" style="display:flex; justify-content:center; gap:10px;"></div>
+    <div id="tryAgainMessage" class="try-again" style="display:none;">TRY AGAIN: Identify the color of the word, not the text.</div>
+    <button id="startTrialBtn">Start Trial Run</button>
+    <div style="margin-top:20px;">
+      <button id="backToOptional">Back</button>
+      <button id="toTestRun" disabled>Go to Test Run</button>
+    </div>
+  </div>
+
+  <!-- Page 4: Test Run -->
+  <div id="page4" class="page">
+    <h2>Test Run</h2>
+    <div class="instructions">
+      <p>Each word appears in a color. The task: identify the color of the word, not the text.</p>
+      <p>Answer as quickly and accurately as you can. There are 20 trials.</p>
+    </div>
+    <div id="testWord" style="font-size: 2rem; margin: 20px 0;"></div>
+    <div id="testButtons" style="display:flex; justify-content:center; gap:10px;"></div>
+    <div style="margin-top:20px;">
+      <button id="backToTrial">Back</button>
+    </div>
+  </div>
+
+  <!-- Page 5: Results -->
+  <div id="page5" class="page">
+    <h2>Your Results</h2>
+    <p id="resultSummary"></p>
+    <div id="saveStatus"></div>
+    <button id="restartBtn">Restart</button>
+  </div>
+
+</div>
+
+<script>
+  const colors = ['red', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink'];
+  const words = ['RED', 'ORANGE', 'YELLOW', 'GREEN', 'BLUE', 'PURPLE', 'PINK'];
+  const trialsCount = 20;
+  const scriptUrl = "https://script.google.com/macros/s/AKfycbwfGfq20vafF1pvxq6hBi2KZWurwoIfpJJtAzJmFS666597KqCSZfOVD1ZY1zxhRNcL/exec";
+
+  // Data container
+  let allParticipants = JSON.parse(localStorage.getItem('stroopAllData') || '[]');
+
+  let participant = {
+    required: {},
+    optional: {},
+    trialResults: [],
+    testResults: []
+  };
+
+  // Pages
+  const pages = ['page1','page2','page3','page4','page5'];
+  function showPage(id){
+    pages.forEach(p => document.getElementById(p).classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  }
+
+  // Page 1 form
+  const requiredForm = document.getElementById('requiredForm');
+  requiredForm.addEventListener('submit', e => {
+    e.preventDefault();
+    const fd = new FormData(requiredForm);
+    participant.required.firstName = fd.get('firstName').trim();
+    participant.required.lastName = fd.get('lastName').trim();
+    participant.required.grade = fd.get('grade');
+    participant.required.teacher = fd.get('teacher').trim();
+    participant.required.sleep = Number(fd.get('sleep'));
+    showPage('page2');
+  });
+
+  // Optional page bilingual ESL toggle
+  const bilingualCheck = document.getElementById('bilingualCheck');
+  const eslLabel = document.getElementById('eslLabel');
+  bilingualCheck.addEventListener('change', () => {
+    eslLabel.style.display = bilingualCheck.checked ? 'block' : 'none';
+  });
+
+  // Page 2 form
+  const optionalForm = document.getElementById('optionalForm');
+  optionalForm.addEventListener('submit', e => {
+    e.preventDefault();
+    const fd = new FormData(optionalForm);
+    participant.optional.colorblind = fd.get('colorblind') === 'on';
+    participant.optional.adhd = fd.get('adhd') === 'on';
+    participant.optional.dyslexic = fd.get('dyslexic') === 'on';
+    participant.optional.bilingual = fd.get('bilingual') === 'on';
+    participant.optional.esl = fd.get('esl') === 'on';
+    participant.optional.sports = fd.get('sports') || null;
+    participant.optional.instrument = fd.get('instrument') || null;
+    participant.optional.gpa = fd.get('gpa') || null;
+    showPage('page3');
+  });
+
+  document.getElementById('backToPage1').onclick = () => showPage('page1');
+  document.getElementById('backToOptional').onclick = () => showPage('page2');
+
+  // Trial run logic
+  const trialWordDiv = document.getElementById('trialWord');
+  const trialButtonsDiv = document.getElementById('trialButtons');
+  const startTrialBtn = document.getElementById('startTrialBtn');
+  const toTestRunBtn = document.getElementById('toTestRun');
+  const tryAgainMessage = document.getElementById('tryAgainMessage');
+
+  let trialIndex = 0;
+  let trialRunning = false;
+  const trialTrials = 7;
+  let currentTrial = null;
+
+  function randomTrial() {
+    // Pick a random color and word, with 50% chance of being incongruent
+    const wordIdx = Math.floor(Math.random()*words.length);
+    const isCongruent = Math.random() < 0.5;
+    const word = words[wordIdx];
+    const color = isCongruent ? colors[wordIdx] : colors[(wordIdx + Math.floor(Math.random()*(colors.length-1))+1) % colors.length];
+    return {word, color, congruent: isCongruent};
+  }
+
+  function showTrialTrial(){
+    if(trialIndex >= trialTrials){
+      trialWordDiv.textContent = 'Trial run complete.';
+      trialButtonsDiv.innerHTML = '';
+      tryAgainMessage.style.display = 'none';
+      toTestRunBtn.disabled = false;
+      trialRunning = false;
+      return;
+    }
+    const trial = randomTrial();
+    currentTrial = trial;
+    trialWordDiv.textContent = trial.word;
+    trialWordDiv.style.color = trial.color;
+    trialButtonsDiv.innerHTML = '';
+    tryAgainMessage.style.display = 'none';
+    
+    colors.forEach(c => {
+      const b = document.createElement('button');
+      b.textContent = c.toUpperCase();
+      b.className = 'color-btn ' + c;
+      b.onclick = () => {
+        if (c === trial.color) {
+          // Correct response
+          trialIndex++;
+          showTrialTrial();
+        } else {
+          // Incorrect response - show try again message
+          tryAgainMessage.style.display = 'block';
+        }
+      };
+      trialButtonsDiv.appendChild(b);
+    });
+  }
+
+  startTrialBtn.onclick = () => {
+    if(trialRunning) return;
+    trialIndex = 0;
+    trialRunning = true;
+    startTrialBtn.style.display = 'none';
+    showTrialTrial();
+  };
+
+  toTestRunBtn.onclick = () => {
+    showPage('page4');
+    startTestRun();
+  };
+
+  // Test run logic
+  const testWordDiv = document.getElementById('testWord');
+  const testButtonsDiv = document.getElementById('testButtons');
+
+  let testIndex = 0;
+  let testTrials = [];
+  let testStartTime = 0;
+  let testResults = [];
+
+  // Create test trials mix congruent/incongruent randomly
+  function createTestTrials(){
+    let arr = [];
+    for(let i=0; i<trialsCount; i++){
+      const wordIdx = Math.floor(Math.random()*words.length);
+      const isCongruent = Math.random() < 0.5;
+      const word = words[wordIdx];
+      const color = isCongruent ? colors[wordIdx] : colors[(wordIdx + Math.floor(Math.random()*(colors.length-1))+1) % colors.length];
+      arr.push({word, color, congruent: isCongruent});
+    }
+    return arr;
+  }
+
+  function showTestTrial(){
+    if(testIndex >= testTrials.length){
+      // Test done
+      participant.testResults = testResults;
+      saveResults(participant);
+      showResultsPage();
+      return;
+    }
+    const t = testTrials[testIndex];
+    testWordDiv.textContent = t.word;
+    testWordDiv.style.color = t.color;
+    testButtonsDiv.innerHTML = '';
+    testStartTime = Date.now();
+
+    colors.forEach(c => {
+      const b = document.createElement('button');
+      b.textContent = c.toUpperCase();
+      b.className = 'color-btn ' + c;
+      b.onclick = () => {
+        const rt = Date.now() - testStartTime;
+        const correct = c === t.color;
+        testResults.push({
+          trial: testIndex+1,
+          word: t.word,
+          wordColor: t.color,
+          congruent: t.congruent,
+          response: c,
+          correct,
+          reactionTimeMs: rt
+        });
+        testIndex++;
+        showTestTrial();
+      };
+      testButtonsDiv.appendChild(b);
+    });
+  }
+
+  function startTestRun(){
+    testIndex = 0;
+    testTrials = createTestTrials();
+    testResults = [];
+    showTestTrial();
+  }
+
+  document.getElementById('backToTrial').onclick = () => showPage('page3');
+
+  // Results page
+  const resultSummary = document.getElementById('resultSummary');
+  const restartBtn = document.getElementById('restartBtn');
+  const saveStatus = document.getElementById('saveStatus');
+
+  restartBtn.onclick = () => {
+    participant = {
+      required: {},
+      optional: {},
+      trialResults: [],
+      testResults: []
+    };
+    showPage('page1');
+    startTrialBtn.style.display = 'inline-block';
+    toTestRunBtn.disabled = true;
+  };
+
+  async function saveResults(participant) {
+    saveStatus.textContent = "Saving your results...";
+    
+    try {
+      // First try to save to Google Sheets
+      const response = await fetch(scriptUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(participant)
+      });
+      
+      if (!response.ok) throw new Error('Failed to save to server');
+      
+      // Also save locally as backup
+      allParticipants.push(participant);
+      localStorage.setItem('stroopAllData', JSON.stringify(allParticipants));
+      
+      saveStatus.textContent = "Results saved successfully!";
+    } catch (error) {
+      console.error("Error saving online:", error);
+      // Fallback to localStorage
+      allParticipants.push(participant);
+      localStorage.setItem('stroopAllData', JSON.stringify(allParticipants));
+      saveStatus.textContent = "Results saved locally (connection issue).";
+    }
+  }
+
+  function showResultsPage(){
+    // Calculate summary stats
+    const results = participant.testResults;
+    const totalTrials = results.length;
+    const correctTrials = results.filter(r => r.correct).length;
+    const accuracy = (correctTrials / totalTrials * 100).toFixed(1);
+    const avgRT = results.reduce((a,b) => a + b.reactionTimeMs, 0) / totalTrials;
+
+    const congruentTrials = results.filter(r => r.congruent);
+    const incongruentTrials = results.filter(r => !r.congruent);
+    const avgRTcong = congruentTrials.reduce((a,b) => a + b.reactionTimeMs, 0) / (congruentTrials.length || 1);
+    const avgRTincong = incongruentTrials.reduce((a,b) => a + b.reactionTimeMs, 0) / (incongruentTrials.length || 1);
+
+    resultSummary.innerHTML =
+      `Hi ${participant.required.firstName}, here are your results:<br><br>` +
+      `Total trials: ${totalTrials}<br>` +
+      `Correct responses: ${correctTrials} (${accuracy}%)<br>` +
+      `Average reaction time: ${avgRT.toFixed(0)} ms<br>` +
+      `Average RT (congruent): ${avgRTcong.toFixed(0)} ms<br>` +
+      `Average RT (incongruent): ${avgRTincong.toFixed(0)} ms<br>`;
+    showPage('page5');
+  }
+
+  // Export results button with password protection
+  document.getElementById('resultsAccessBtn').onclick = () => {
+    const pwd = prompt("Enter password to export all results:");
+    if(pwd === 'results'){
+      if(allParticipants.length === 0){
+        alert("No results to export.");
+        return;
+      }
+      const csv = exportToCSV(allParticipants);
+      downloadCSV(csv, "stroop_test_results.csv");
+    } else {
+      alert("Incorrect password.");
+    }
+  };
+
+  function exportToCSV(data){
+    // Flatten data for CSV: one row per participant
+    const header = [
+      'Timestamp', 'FirstName','LastName','Grade','Teacher','SleepHours',
+      'Colorblind','ADHD','Dyslexic','Bilingual','ESL',
+      'Sports','Instrument','GPA',
+      'TotalTrials','CorrectTrials','Accuracy','AvgRTms','AvgRTcongruent','AvgRTincongruent'
+    ];
+    let lines = [header.join(',')];
+    
+    data.forEach(p => {
+      const results = p.testResults || [];
+      const total = results.length;
+      const correct = results.filter(x => x.correct).length;
+      const accuracy = total > 0 ? (correct / total * 100).toFixed(1) : 0;
+      const avgRT = results.reduce((a,b) => a + b.reactionTimeMs, 0) / (total || 1);
+      const congruent = results.filter(x => x.congruent);
+      const incongruent = results.filter(x => !x.congruent);
+      const avgRTcong = congruent.reduce((a,b) => a + b.reactionTimeMs, 0) / (congruent.length || 1);
+      const avgRTincong = incongruent.reduce((a,b) => a + b.reactionTimeMs, 0) / (incongruent.length || 1);
+      
+      const row = [
+        new Date().toISOString(),
+        p.required.firstName,
+        p.required.lastName,
+        p.required.grade,
+        p.required.teacher,
+        p.required.sleep,
+        p.optional.colorblind ? "Yes" : "No",
+        p.optional.adhd ? "Yes" : "No",
+        p.optional.dyslexic ? "Yes" : "No",
+        p.optional.bilingual ? "Yes" : "No",
+        p.optional.esl ? "Yes" : "No",
+        p.optional.sports || '',
+        p.optional.instrument || '',
+        p.optional.gpa || '',
+        total,
+        correct,
+        accuracy,
+        avgRT.toFixed(0),
+        avgRTcong.toFixed(0),
+        avgRTincong.toFixed(0)
+      ];
+      lines.push(row.map(a => `"${a}"`).join(','));
+    });
+    return lines.join('\n');
+  }
+
+  function downloadCSV(csv, filename){
+    const blob = new Blob([csv], {type:'text/csv'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }, 0);
+  }
+</script>
+
+</body>
+</html>
